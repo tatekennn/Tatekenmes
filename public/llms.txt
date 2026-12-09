@@ -6,3 +6,14 @@
 
 - [トップページ](https://xn--7qwx14d.com/): 覇気のある「覇気」の文字を、覇気たっぷりに表示する覇気のあるトップページ。
 - [広告募集](https://xn--4rrt1v.xn--7qwx14d.com/): 「アプリ名.覇気.com」のサブドメインにアプリやサービスの広告を置ける、覇気のある広告枠の募集ページ。
+
+## HaaS（Haki as a Service）
+
+- [エージェント向け案内と curl 例](https://xn--7qwx14d.com/muse)
+- [OpenAPI 3.1 仕様](https://xn--7qwx14d.com/api/openapi.json)
+- API は `/api/v1/*` で公開。認証不要の GET で、標準の応答は JSON です。
+- [覇気インストール](https://xn--7qwx14d.com/api/v1/haki/install) は AI エージェント向けの行動規範を返します。[テキスト版](https://xn--7qwx14d.com/api/v1/haki/install?format=text) はそのまま文脈に取り込めます。
+- 覇気計測・対決は `/api/v1/haki`, `/api/v1/battle`。
+- 抽選・乱数は `/api/v1/pick`, `/api/v1/dice`, `/api/v1/coin`。
+- 文字数・変換・ID は `/api/v1/text/count`, `/api/v1/hash`, `/api/v1/encode`, `/api/v1/uuid`。
+- 時刻・暦は `/api/v1/now`, `/api/v1/unix`, `/api/v1/wareki`, `/api/v1/holiday`。

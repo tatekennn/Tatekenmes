@@ -1,0 +1,90 @@
+:global(body):has(.page) {
+  overflow-y: auto;
+}
+
+.page {
+  min-height: 100vh;
+  padding: clamp(2rem, 7vw, 6rem) max(1.25rem, calc((100% - 66rem) / 2));
+  background: #121518;
+  color: #f4f1e8;
+  line-height: 1.7;
+}
+
+.page a {
+  color: #ebfa8a;
+}
+
+.hero {
+  max-width: 46rem;
+}
+
+.hero h1 {
+  margin: 0 0 1.5rem;
+  color: #ebfa8a;
+  font-size: clamp(4rem, 14vw, 9rem);
+  line-height: 0.95;
+  letter-spacing: -0.07em;
+}
+
+.hero h1 span {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: clamp(1.1rem, 4vw, 2rem);
+  letter-spacing: 0;
+}
+
+.hero p {
+  margin: 0 0 0.8rem;
+}
+
+.hero a {
+  display: inline-block;
+  margin-top: 0.6rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 2.5rem 0 1.25rem;
+}
+
+.endpoints {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1rem;
+}
+
+.endpoints article {
+  min-width: 0;
+  padding: 1.2rem;
+  border: 1px solid #464b45;
+  border-radius: 0.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.endpoints .featured {
+  grid-column: 1 / -1;
+  border-color: #ebfa8a;
+}
+
+.endpoints h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+}
+
+.endpoints article > code {
+  color: #ebfa8a;
+}
+
+.endpoints pre {
+  margin: 0.6rem 0 0;
+  padding: 0.8rem;
+  overflow-x: auto;
+  border-radius: 0.25rem;
+  background: #23282b;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
