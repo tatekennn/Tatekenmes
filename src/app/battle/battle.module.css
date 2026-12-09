@@ -1,0 +1,249 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 0, #36251a, transparent 55%), #0a0908;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.shell {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.home {
+  color: #e9c374;
+  text-underline-offset: 0.24em;
+}
+
+.header {
+  margin-block: clamp(1.5rem, 5vw, 3rem) 1.5rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 5.5rem);
+  line-height: 1.14;
+  letter-spacing: 0.04em;
+}
+
+.header p,
+.help {
+  color: #d8c9b7;
+  line-height: 1.65;
+}
+
+.form,
+.arena {
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+  border: 1px solid #574233;
+  background: #14110e;
+  border-radius: 1rem;
+}
+
+.form,
+.share {
+  font-family: system-ui, sans-serif;
+}
+
+.inputs,
+.match {
+  display: grid;
+  gap: clamp(0.5rem, 3vw, 1.5rem);
+}
+
+.inputs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.inputs label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.inputs input,
+.share textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #756256;
+  border-radius: 0.45rem;
+  padding: 0.7rem;
+  background: #0f0c0b;
+  color: #fff6e8;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.inputs input::placeholder {
+  color: #b9a99a;
+}
+
+.help {
+  margin-block: 0.7rem 1rem;
+  font-size: 0.85rem;
+}
+
+.start,
+.share button {
+  padding: 0.65rem 1rem;
+  border: 1px solid #e9ad52;
+  border-radius: 0.45rem;
+  background: #e9ad52;
+  color: #23140b;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.start {
+  width: 100%;
+  font-size: 1.2rem;
+  letter-spacing: 0.18em;
+}
+
+.start:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.stage :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid #fff2cd;
+  outline-offset: 3px;
+}
+
+.arena {
+  margin-top: 1rem;
+  text-align: center;
+  overflow: hidden;
+  background: linear-gradient(120deg, #351c1a, #16110e 50%, #1b2928);
+}
+
+.phase {
+  margin: 0 0 0.8rem;
+  color: #e9c374;
+  font-weight: 800;
+}
+
+.match {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.fighter {
+  --gauge: #ff8e6d;
+  padding: clamp(0.4rem, 1.8vw, 1rem);
+  border: 1px solid #766258;
+  border-radius: 0.6rem;
+  background: #100e0de6;
+  overflow-wrap: anywhere;
+}
+
+.fighter:nth-child(2) {
+  --gauge: #77d9cb;
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.fighter[data-winner='true'] {
+  border-color: #ffd68b;
+  box-shadow: 0 0 1.2rem #edb35d5c;
+}
+
+.fighter h2 {
+  margin: 0 0 0.65rem;
+  font-size: clamp(0.9rem, 3vw, 1.4rem);
+  white-space: pre-wrap;
+}
+
+.fighter p {
+  margin: 0.6rem 0 0;
+  font-size: clamp(0.8rem, 3vw, 1rem);
+}
+
+.track {
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #584840;
+}
+
+.track span {
+  display: block;
+  width: var(--level);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gauge);
+  transition: width 900ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+.arena[data-phase='versus'] .track span,
+.arena[data-phase='idle'] .track span {
+  width: 0;
+  transition: none;
+}
+
+.vs {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  font: 900 italic clamp(1.05rem, 5vw, 2.4rem) system-ui, sans-serif;
+  color: #ffd68b;
+}
+
+.arena[data-phase='versus'] .vs {
+  animation: face-off 500ms ease-out both;
+}
+
+.arena[data-phase='clash'] .fighter {
+  animation: impact 420ms ease-out both;
+}
+
+.arena[data-phase='clash'] .fighter:nth-child(2) {
+  --impact-offset: -12px;
+}
+
+.result {
+  overflow-wrap: anywhere;
+}
+
+.result h2 {
+  color: #ffd68b;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  margin: 1.15rem 0 0.35rem;
+}
+
+.result p {
+  margin: 0 0 1rem;
+  line-height: 1.65;
+}
+
+.share [role='status']:not(:empty) {
+  margin-top: 0.55rem;
+  font-size: 0.85rem;
+}
+
+.share textarea {
+  margin-top: 0.5rem;
+}
+
+@keyframes face-off {
+  from { opacity: 0.4; transform: scale(0.65); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes impact {
+  0%, 100% { transform: translateX(0); }
+  36% { transform: translateX(var(--impact-offset, 12px)); border-color: #ffda97; }
+  65% { transform: translateX(calc(var(--impact-offset, 12px) * -0.35)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena .match .fighter,
+  .arena .match .vs {
+    animation: none;
+  }
+
+  .track span {
+    transition: none;
+  }
+}
