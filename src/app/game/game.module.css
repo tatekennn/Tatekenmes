@@ -1,0 +1,124 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 0%, #302416, var(--ink) 65%);
+  display: grid;
+  place-items: center;
+}
+
+.panel {
+  width: min(100%, 32rem);
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #6c5126;
+  border-radius: 1rem;
+  background: #15110d;
+  box-shadow: 0 0 2rem #d7a92e19;
+}
+
+.panel a {
+  color: var(--gold);
+  text-underline-offset: 0.25em;
+}
+
+.panel h1 {
+  margin: 0.6em 0;
+  font-size: clamp(1.65rem, 6vw, 2.65rem);
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.list li {
+  padding: 1rem;
+  border: 1px solid #6c5126;
+  border-radius: 0.6rem;
+}
+
+.list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.list p,
+.rule {
+  line-height: 1.65;
+  margin: 0 0 0.8rem;
+}
+
+.list p {
+  margin: 0;
+}
+
+.intro p {
+  margin: 0 0 0.8rem;
+}
+
+.action,
+.tile {
+  min-height: 48px;
+  touch-action: manipulation;
+  border: 1px solid var(--gold);
+  border-radius: 0.6rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.action {
+  padding: 0.6rem 1.25rem;
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  font: 700 0.875rem system-ui, sans-serif;
+  color: var(--gold);
+}
+
+.status {
+  margin: 0.55rem 0;
+  font: 700 0.875rem system-ui, sans-serif;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.tile {
+  height: clamp(3.25rem, 14dvh, 6rem);
+  background: #282016;
+  border-color: #806335;
+  color: var(--fg);
+  font-size: 1.85rem;
+}
+
+.tile[aria-disabled='true'] {
+  cursor: default;
+}
+
+.tile[data-lit='true'],
+.tile[aria-disabled='false']:active {
+  background: var(--gold);
+  border-color: var(--fg);
+  box-shadow: 0 0 1rem #d7a92e66;
+  color: var(--ink);
+}
+
+.panel :focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
