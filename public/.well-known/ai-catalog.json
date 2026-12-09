@@ -1,0 +1,30 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "覇気.com",
+    "identifier": "xn--7qwx14d.com"
+  },
+  "entries": [
+    {
+      "identifier": "urn:ai:xn--7qwx14d.com:page:home",
+      "displayName": "覇気.com トップページ",
+      "type": "text/html",
+      "url": "https://xn--7qwx14d.com/",
+      "description": "覇気.com のトップページ。大画面いっぱいに「覇気」の文字を覇気たっぷりに表示する、覇気のあるサイト。"
+    },
+    {
+      "identifier": "urn:ai:xn--7qwx14d.com:page:ad",
+      "displayName": "広告募集",
+      "type": "text/html",
+      "url": "https://xn--4rrt1v.xn--7qwx14d.com/",
+      "description": "「アプリ名.覇気.com」のサブドメインにアプリやサービスの広告を置ける、覇気のある広告枠の募集ページ。"
+    },
+    {
+      "identifier": "urn:ai:xn--7qwx14d.com:knowledge:llms.txt",
+      "displayName": "llms.txt",
+      "type": "text/plain",
+      "url": "https://xn--7qwx14d.com/llms.txt",
+      "description": "AI・LLM 向けに 覇気.com の概要と主要ページをまとめた案内ファイル。"
+    }
+  ]
+}
