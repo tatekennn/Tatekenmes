@@ -1,4 +1,6 @@
 export const WORLD_RADIUS = 58;
+/** あそび場。住人の散歩道や木から離れた、北の空き地 */
+export const PLAYGROUND = { x: -13, z: -41, radius: 9.5 };
 export const DECORATION_CLEARINGS = [
   { x: 0, z: -7 }, { x: 0, z: -13 }, { x: 0, z: -19 }, { x: 0, z: -25 },
   ...Array.from({ length: 28 }, (_, i) => {

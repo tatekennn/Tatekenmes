@@ -1,18 +1,19 @@
 import { TREE_SPOTS, WORLD_RADIUS } from './tukki-game';
 
 type Point = { x: number; z: number };
-export type WalkStop = Point & { pause: number; facing: number };
+/** sit: 景色のいい場所では、草の上に座ってひと休みする */
+export type WalkStop = Point & { pause: number; facing: number; sit?: boolean };
 // Each resident has their own loop: shade, homes, picnic, flowers, and open views.
 export const RESIDENT_WALKS: WalkStop[][] = [
   [],
-  [{ x: 7, z: -5, pause: 3, facing: -1 }, { x: 21, z: -8, pause: 6, facing: 1.2 }, { x: 18, z: 17, pause: 5, facing: 0.8 }, { x: 8, z: 10, pause: 3, facing: -1.8 }],
+  [{ x: 7, z: -5, pause: 3, facing: -1 }, { x: 21, z: -8, pause: 7, facing: 1.2, sit: true }, { x: 18, z: 17, pause: 5, facing: 0.8 }, { x: 8, z: 10, pause: 3, facing: -1.8 }],
   [{ x: -6, z: -17, pause: 6, facing: -Math.PI / 2 }, { x: -5, z: -7, pause: 3, facing: 0 }, { x: 6, z: -17, pause: 6, facing: Math.PI / 2 }, { x: 0, z: -24, pause: 4, facing: Math.PI }],
   [{ x: 7, z: 1, pause: 2, facing: -1 }, { x: 14, z: 11, pause: 3, facing: 0.8 }, { x: -4, z: 14, pause: 2, facing: -1 }, { x: -8, z: -3, pause: 3, facing: 2 }],
   [{ x: 17, z: 7, pause: 8, facing: 1.2 }, { x: 27, z: 13, pause: 9, facing: 1 }, { x: 19, z: -3, pause: 7, facing: -1.5 }, { x: 9, z: -10, pause: 5, facing: 0 }],
-  [{ x: -11, z: 2, pause: 7, facing: -1.2 }, { x: -26, z: -2, pause: 10, facing: -1.5 }, { x: -25, z: 17, pause: 8, facing: 0 }, { x: -8, z: 18, pause: 6, facing: 0.6 }],
-  [{ x: -10, z: -10, pause: 4, facing: Math.PI }, { x: 1, z: -7, pause: 3, facing: 1 }, { x: 13, z: 11, pause: 8, facing: 0.4 }, { x: 1, z: 17, pause: 4, facing: -1 }],
+  [{ x: -11, z: 2, pause: 7, facing: -1.2 }, { x: -26, z: -2, pause: 10, facing: -1.5, sit: true }, { x: -25, z: 17, pause: 8, facing: 0, sit: true }, { x: -8, z: 18, pause: 6, facing: 0.6 }],
+  [{ x: -10, z: -10, pause: 4, facing: Math.PI }, { x: 1, z: -7, pause: 3, facing: 1 }, { x: 13, z: 11, pause: 8, facing: 0.4, sit: true }, { x: 1, z: 17, pause: 4, facing: -1 }],
   [{ x: -8, z: 7, pause: 6, facing: Math.PI / 2 }, { x: -13, z: -3, pause: 4, facing: -1 }, { x: 0, z: -10, pause: 5, facing: Math.PI }, { x: 8, z: 7, pause: 6, facing: -Math.PI / 2 }],
-  [{ x: 18, z: -16, pause: 6, facing: 1 }, { x: 26, z: -8, pause: 8, facing: 1.5 }, { x: 18, z: 2, pause: 7, facing: 0 }, { x: 10, z: -7, pause: 4, facing: -1 }],
+  [{ x: 18, z: -16, pause: 6, facing: 1 }, { x: 26, z: -8, pause: 8, facing: 1.5, sit: true }, { x: 18, z: 2, pause: 7, facing: 0 }, { x: 10, z: -7, pause: 4, facing: -1 }],
 ];
 
 /** Static navigation grid with extra space around props for the residents' bodies. */

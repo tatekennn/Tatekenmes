@@ -50,12 +50,14 @@ function makeGradientMap(): THREE.DataTexture {
 export interface TukkiHandle {
   group: THREE.Group;
   /** walk: 歩きの位相（rad）、amount: 0..1 で振りの大きさ、lean: 前傾（rad）、t: 経過秒 */
-  animate: (walk: number, amount: number, lean: number, t: number, sideways?: number, seated?: boolean) => void;
+  animate: (walk: number, amount: number, lean: number, t: number, sideways?: number, seated?: boolean, wave?: number) => void;
 }
 
 interface Props {
   color: TukkiColor;
   scale?: number;
+  /** 季節のかぶりもの */
+  hat?: 'santa';
 }
 
 type Vec3 = [number, number, number];
@@ -174,7 +176,7 @@ function makeBellyBorder() {
   return new THREE.TubeGeometry(curve, 160, 0.014, 6, false);
 }
 
-const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, scale = 1 }, ref) {
+const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, scale = 1, hat }, ref) {
   const p = TUKKI_COLORS[color];
   const group = useRef<THREE.Group>(null!);
   const torso = useRef<THREE.Group>(null!);
@@ -185,6 +187,7 @@ const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, s
   const legR = useRef<THREE.Group>(null!);
   const footL = useRef<THREE.Group>(null!);
   const footR = useRef<THREE.Group>(null!);
+  const eyes = useRef<THREE.Mesh[]>([]);
   const sitBlend = useRef(0);
   const lastAnimationTime = useRef(0);
 
@@ -225,6 +228,7 @@ const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, s
       fang: toon('#ffffff'),
       claw: toon('#fff3dd'),
       hat: toon('#fffefa'),
+      santa: toon('#d9463c'),
       helmet: toon('#ffda52'),
       black: toon('#383331'),
       ribbon: toon('#294666'),
@@ -246,7 +250,7 @@ const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, s
 
   useImperativeHandle(ref, () => ({
     group: group.current,
-    animate: (walk, amount, lean, t, sideways = 0, seated = false) => {
+    animate: (walk, amount, lean, t, sideways = 0, seated = false, wave = 0) => {
       const dt = Math.min(0.1, Math.max(0, t - lastAnimationTime.current));
       lastAnimationTime.current = t;
       sitBlend.current = THREE.MathUtils.damp(sitBlend.current, seated ? 1 : 0, 10, dt);
@@ -254,8 +258,11 @@ const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, s
       const swing = Math.sin(walk) * 0.7 * amount * (1 - sit);
       // 腕は基本「お腹の前で合わせる」構え。歩くとそこから前後に揺れる
       armL.current.rotation.x = -0.3 + swing * 0.35;
-      armR.current.rotation.x = color === 'orange' ? -0.12 + Math.sin(t * 3) * 0.035 : -0.3 - swing * 0.35;
-      armR.current.rotation.z = color === 'orange' ? 2.7 + Math.sin(t * 3) * 0.1 : -0.95;
+      // オレンジはいつも手を挙げている。ほかの仲間は、あいさつのときだけ同じ形まで腕を上げて振る
+      const raised = color === 'orange' ? 1 : wave, shake = Math.sin(t * (3 + wave * 8)) * (0.1 + wave * 0.16);
+      armR.current.rotation.x = THREE.MathUtils.lerp(-0.3 - swing * 0.35, -0.12 + Math.sin(t * 3) * 0.035, raised);
+      armR.current.rotation.z = THREE.MathUtils.lerp(-0.95, 2.7 + shake, raised);
+      armR.current.position.y = THREE.MathUtils.lerp(1.6, 1.8, raised);
       legL.current.rotation.x = -1.3 * sit - swing * 0.9 * (1 - Math.abs(sideways));
       legR.current.rotation.x = -1.3 * sit + swing * 0.9 * (1 - Math.abs(sideways));
       legL.current.rotation.z = 0.12 + swing * sideways * 0.65;
@@ -272,6 +279,9 @@ const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, s
       torso.current.scale.set(breath, 1 / breath, breath);
       head.current.rotation.z = Math.sin(walk * 0.5) * 0.06 * amount + Math.sin(t * 1.3) * 0.025;
       head.current.rotation.y = Math.sin(t * 0.9) * 0.08 * (1 - amount);
+      // まばたき。t は仲間ごとにずれているので、そろって閉じない
+      const lids = t % 3.7 > 3.55 ? 0.12 : 1;
+      for (const eye of eyes.current) eye.scale.y = 0.047 * lids;
     },
   }));
 
@@ -296,7 +306,7 @@ const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, s
           ))}
           {/* 目: 小さな横長の点を離して置く */}
           {[-1, 1].map((s) => (
-            <mesh key={s} geometry={S} material={mats.eye} position={[s * 0.5, 0.05, 0.78]} scale={[0.065, 0.047, 0.035]} />
+            <mesh key={s} ref={(mesh) => { if (mesh) eyes.current[s < 0 ? 0 : 1] = mesh; }} geometry={S} material={mats.eye} position={[s * 0.5, 0.05, 0.78]} scale={[0.065, 0.047, 0.035]} />
           ))}
           {/* 鼻: 大きめの濃い茶色、顔の中央 */}
           <Part geometry={S} material={mats.nose} outline={O} position={[0, -0.11, 0.92]} scale={[0.27, 0.2, 0.15]} width={1.12} castShadow={false} />
@@ -316,6 +326,11 @@ const TukkiModel = forwardRef<TukkiHandle, Props>(function TukkiModel({ color, s
             <mesh key={sign} geometry={S} material={mats.line} position={[sign * 0.5, 0.2, 0.76]} rotation={[0, 0, sign * -0.18]} scale={[0.085, 0.018, 0.025]} />
           ))}
 
+          {hat === 'santa' && <group position={[0.06, 0.82, -0.02]} rotation={[0, 0, -0.16]}>
+            <Part geometry={geo.cylinder} material={mats.hat} outline={O} position={[0, 0.02, 0]} scale={[0.64, 0.17, 0.56]} width={1.04} />
+            <Part geometry={geo.cone} material={mats.santa} outline={O} position={[0.05, 0.5, 0]} rotation={[0, 0, -0.22]} scale={[0.53, 0.9, 0.47]} width={1.04} />
+            <Part geometry={S} material={mats.hat} outline={O} position={[0.2, 0.98, 0]} scale={0.17} width={1.08} />
+          </group>}
           {color === 'tan' && <group position={[0, 0.85, 0]}>
             <Part geometry={geo.cylinder} material={mats.hat} outline={O} position={[0, 0.12, 0]} scale={[0.48, 0.28, 0.4]} width={1.04} />
             {[-1, 0, 1].map((i) => <Part key={i} geometry={S} material={mats.hat} outline={O} position={[i * 0.31, 0.4 + (i === 0 ? 0.07 : 0), 0]} scale={[0.31, 0.29, 0.32]} width={1.045} />)}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { groundHeight, TREE_SPOTS, WORLD_RADIUS, DECORATION_CLEARINGS } from '@/lib/tukki-game';
+import { groundHeight, TREE_SPOTS, WORLD_RADIUS, DECORATION_CLEARINGS, PLAYGROUND } from '@/lib/tukki-game';
 
 function Grass() {
   const mesh = useRef<THREE.InstancedMesh>(null!);
@@ -39,7 +39,8 @@ function Grass() {
       const onPath = [0, Math.PI / 3, -Math.PI / 3].some((a) => Math.abs(x * Math.cos(a) - z * Math.sin(a)) < 2.4 && radius < WORLD_RADIUS);
       transform.position.set(x, groundHeight(x, z), z);
       transform.rotation.y = angle;
-      transform.scale.setScalar(onPath ? 0 : 0.7 + i % 5 * 0.15);
+      const onField = Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) < PLAYGROUND.radius;
+      transform.scale.setScalar(onPath || onField ? 0 : 0.7 + i % 5 * 0.15);
       transform.updateMatrix(); mesh.current.setMatrixAt(i, transform.matrix);
       mesh.current.setColorAt(i, new THREE.Color(['#72ad49', '#8cbe56', '#9acd64', '#64a64b'][i % 4]));
     }
@@ -102,7 +103,7 @@ function Flowers() {
     };
     for (let i = 0; i < 100; i++) {
       const angle = i * 2.39996, radius = 10 + i % 7 * 6, x = Math.cos(angle) * radius, z = Math.sin(angle) * radius, y = groundHeight(x, z);
-      if (DECORATION_CLEARINGS.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.6)) continue;
+      if (DECORATION_CLEARINGS.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.6) || Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) < PLAYGROUND.radius) continue;
       add(stems, x, y + 0.2, z, [0.025, 0.4, 0.025], '#679147');
       add(centers, x, y + 0.41, z, [0.08, 0.08, 0.08], '#ecc551');
       for (let j = 0; j < 5; j++) add(petals, x + Math.cos(j * Math.PI * 0.4) * 0.12, y + 0.4, z + Math.sin(j * Math.PI * 0.4) * 0.12, [0.105, 0.037, 0.105], ['#fff4d2', '#f5b5ca', '#d6c3ed'][i % 3]);
@@ -147,7 +148,7 @@ function Sign() {
   return <group position={[-4.8, 0, -4]} rotation={[0, 0.35, 0]}>
     <mesh position={[0, 1, 0]} castShadow><boxGeometry args={[0.18, 2, 0.18]} /><meshStandardMaterial color="#977041" /></mesh>
     <mesh position={[0, 2, 0]} castShadow><boxGeometry args={[2.3, 1.2, 0.16]} /><meshStandardMaterial color="#a37a45" /></mesh>
-    <mesh position={[0, 2, 0.086]}><planeGeometry args={[2.12, 1.04]} /><meshBasicMaterial map={texture} toneMapped={false} /></mesh>
+    <mesh position={[0, 2, 0.086]}><planeGeometry args={[2.12, 1.04]} /><meshStandardMaterial map={texture} roughness={1} /></mesh>
   </group>;
 }
 

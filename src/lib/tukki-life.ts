@@ -1,41 +1,74 @@
 import { WORLD_RADIUS, TREE_SPOTS, groundHeight } from './tukki-game';
 import { createWalkNavigator, RESIDENT_WALKS } from './tukki-walk';
+import { createPlay, stepPlay, collectAcorns, GOAL_POSTS, type Play, type PlayEvent } from './tukki-play';
+import type { Moment } from './tukki-sky';
 import type { TukkiColor } from '@/components/TukkiModel';
 
-export const RESIDENTS: { color: TukkiColor; name: string; greetings: string[] }[] = [
-  { color: 'blue', name: 'ツッキーくん', greetings: [] },
-  { color: 'green', name: 'みどり', greetings: ['いい風だね。今日はゆっくり歩こう。', '木陰で深呼吸すると、気持ちいいよ。'] },
-  { color: 'lime', name: 'こうじ', greetings: ['小さなおうち、気に入ってくれた？', '今日はお仕事もひと休み。'] },
-  { color: 'orange', name: 'オレンジ', greetings: ['やっほー！ 一緒にお散歩しよう。', '会えてうれしいな。いい一日になりそう！'] },
-  { color: 'pink', name: 'えかき', greetings: ['この景色を絵にしてみようかな。', 'お花も空も、今日はきれいな色だね。'] },
-  { color: 'purple', name: 'むらさき', greetings: ['雲を見ていると、時間を忘れちゃうね。', '急がなくて大丈夫。のんびりいこう。'] },
-  { color: 'tan', name: 'コック', greetings: ['お散歩のあとに、お茶はいかが？', '今日はピクニック日和だね。'] },
-  { color: 'white', name: 'しんし', greetings: ['ごきげんよう。素敵な午後ですね。', 'ベンチでひと休みするのもよいものです。'] },
-  { color: 'yellow', name: 'きいろ', greetings: ['あのお花、かわいいね！', '今日は何もしない日でもいいんだよ。'] },
+type Lines = Partial<Record<Moment, string>>;
+export const RESIDENTS: { color: TukkiColor; name: string; greetings: string[]; moments: Lines }[] = [
+  { color: 'blue', name: 'ツッキーくん', greetings: [], moments: {} },
+  { color: 'green', name: 'みどり', greetings: ['いい風だね。今日はゆっくり歩こう。', '木陰で深呼吸すると、気持ちいいよ。', '葉っぱの音、聞こえる？ さらさらって。'],
+    moments: { morning: 'おはよう。朝の空気は、ひんやりしておいしいね。', evening: '夕やけで、木の影が長くなってきたよ。', night: 'ホタルが出てきたね。そっと見ていよう。' } },
+  { color: 'lime', name: 'こうじ', greetings: ['小さなおうち、気に入ってくれた？', '今日はお仕事もひと休み。', '北のあそび場のゴールは、ぼくが作ったんだ。'],
+    moments: { morning: 'おはよう！ 今日もご安全に。', evening: 'そろそろ明かりをつける時間だね。', night: '街灯、ちゃんと光ってるかな。見回り中だよ。' } },
+  { color: 'orange', name: 'オレンジ', greetings: ['やっほー！ 一緒にお散歩しよう。', '会えてうれしいな。いい一日になりそう！', '北のあそび場で、ボールをけってみた？'],
+    moments: { morning: 'おっはよー！ 今日も元気にいこう！', evening: '夕やけ、ぼくの色みたいでしょ！', night: 'こんばんは！ 夜のお散歩もわくわくするね。' } },
+  { color: 'pink', name: 'えかき', greetings: ['この景色を絵にしてみようかな。', 'お花も空も、今日はきれいな色だね。', '木の根もとに、どんぐりが落ちていたよ。'],
+    moments: { morning: '朝の光は、やさしい色をしているね。', evening: '夕やけの色、絵の具でうまく出せるかな。', night: '夜空の青は、何色を混ぜたらいいんだろう。' } },
+  { color: 'purple', name: 'むらさき', greetings: ['雲を見ていると、時間を忘れちゃうね。', '急がなくて大丈夫。のんびりいこう。', 'ベンチに座ると、空が広く見えるよ。'],
+    moments: { morning: 'ふわあ…おはよう。まだ少しねむいな。', evening: '空がむらさき色になる時間が、いちばん好き。', night: '星を数えていたら、眠くなってきちゃった。' } },
+  { color: 'tan', name: 'コック', greetings: ['お散歩のあとに、お茶はいかが？', '今日はピクニック日和だね。', '東のしきものに、バスケットを置いてあるよ。'],
+    moments: { morning: 'おはよう。朝ごはんは、ちゃんと食べた？', evening: '夕ごはんは、あたたかいスープにしようかな。', night: '夜食は、ほどほどにね。' } },
+  { color: 'white', name: 'しんし', greetings: ['ごきげんよう。素敵な一日ですね。', 'ベンチでひと休みするのもよいものです。', '西の池のほとりは、風が心地よいですよ。'],
+    moments: { morning: 'おはようございます。清々しい朝ですね。', evening: '美しい夕暮れですね。しばし眺めていましょう。', night: 'こんばんは。月の美しい夜ですね。' } },
+  { color: 'yellow', name: 'きいろ', greetings: ['あのお花、かわいいね！', '今日は何もしない日でもいいんだよ。', 'どんぐり、ぜんぶで10こあるんだって！'],
+    moments: { morning: 'おはよう！ お花も目をさましたよ。', evening: 'もうすぐ一番星が見えるかな？', night: 'お月さま、ツッキーくんのお腹の形にそっくり！' } },
 ];
+const SNOW_LINES = ['雪だね。あったかくして過ごそう。', '雪がちらちら。草原が静かだね。'];
 export const HOMES = [{ x: -12, z: -17, color: '#e6a18a' }, { x: 12, z: -17, color: '#a4bc9a' }, { x: -18, z: 10, color: '#c6afd8' }];
 export const BENCHES = [{ x: -4, z: 4 }, { x: 4, z: 4 }];
+/** えかきが絵を描く場所。散歩道の立ち止まる地点の、すぐ前に置く */
+const PAINTING_STOP = RESIDENT_WALKS[4][1];
+export const EASEL = { x: PAINTING_STOP.x + Math.sin(PAINTING_STOP.facing) * 1.9, z: PAINTING_STOP.z + Math.cos(PAINTING_STOP.facing) * 1.9, facing: PAINTING_STOP.facing + Math.PI };
 const navigator = createWalkNavigator(HOMES, BENCHES);
 export interface Resident {
   x: number; y: number; z: number; vx: number; vy: number; vz: number; facing: number; walk: number;
   lookFacing: number; routeStop: number; path: { x: number; z: number }[]; pathIndex: number; stuckFor: number;
   radius: number; stoppedUntil: number; chooseAt: number; targetX: number; targetZ: number;
+  waveUntil: number; greeted: number;
+  /** 草の上に座っている時刻の終わりと、次にプレイヤーへ手を振れる時刻 */
+  sitUntil: number; noticeAt: number;
 }
-export interface Life { actors: Resident[]; elapsed: number; resting: boolean; restBench: number | null; jumpHeld: boolean; greetings: number }
+export type LifeEvent = PlayEvent | 'greet';
+export interface Life {
+  actors: Resident[]; elapsed: number; resting: boolean; restBench: number | null; jumpHeld: boolean; greetings: number;
+  /** 画面側が毎フレーム書き込む、いまの時間帯と天気 */
+  moment: Moment; snow: boolean;
+  greeted: boolean[]; photos: number; play: Play;
+  /** 画面側が読み取って空にする、音と演出のきっかけ */
+  events: LifeEvent[];
+}
 export function createLife(): Life {
   return { actors: RESIDENTS.map((_, i) => {
     const angle = (i - 1) / 8 * Math.PI * 2;
     const x = i === 0 ? 0 : i === 1 ? 4 : Math.cos(angle) * 12;
     const z = i === 0 ? 0 : i === 1 ? -2 : Math.sin(angle) * 12;
     return { x, z, y: groundHeight(x, z), vx: 0, vy: 0, vz: 0, facing: i === 0 ? Math.PI : 0, walk: 0, radius: i === 0 ? 1.3 : 1.12,
-      stoppedUntil: i === 0 ? 0 : 2 + i * 0.45, chooseAt: 0, lookFacing: i === 0 ? Math.PI : 0, routeStop: 0, path: [], pathIndex: 0, stuckFor: 0, targetX: x, targetZ: z };
-  }), elapsed: 0, resting: false, restBench: null, jumpHeld: false, greetings: 0 };
+      stoppedUntil: i === 0 ? 0 : 2 + i * 0.45, chooseAt: 0, lookFacing: i === 0 ? Math.PI : 0, routeStop: 0, path: [], pathIndex: 0, stuckFor: 0, targetX: x, targetZ: z,
+      waveUntil: 0, greeted: 0, sitUntil: 0, noticeAt: 1 };
+  }), elapsed: 0, resting: false, restBench: null, jumpHeld: false, greetings: 0,
+    moment: 'day', snow: false, greeted: RESIDENTS.map(() => false), photos: 0, play: createPlay(), events: [] };
 }
+const TREE_SOLIDS = TREE_SPOTS.map((p) => ({ x: p.x, z: p.z, radius: 0.35 }));
+const HOME_SOLIDS = HOMES.map((p) => ({ x: p.x, z: p.z, radius: 3.7 }));
+const OBSTACLES = [...TREE_SOLIDS, ...HOME_SOLIDS, ...GOAL_POSTS, { x: EASEL.x, z: EASEL.z, radius: 0.55 }];
+// ボールにとってはベンチも丸い障害物として扱う（細かい形までは要らない）
+const BALL_SOLIDS = [...OBSTACLES, ...BENCHES.map((p) => ({ x: p.x, z: p.z, radius: 1.5 }))];
+function pushEvent(life: Life, event: LifeEvent) { if (life.events.length < 32) life.events.push(event); }
 function keepInField(a: Resident) {
   const radius = Math.hypot(a.x, a.z), limit = WORLD_RADIUS - a.radius;
   if (radius > limit) { a.x *= limit / radius; a.z *= limit / radius; }
-  const obstacles = [...TREE_SPOTS.map((p) => ({ ...p, radius: 0.35 })), ...HOMES.map((p) => ({ ...p, radius: 3.7 }))];
-  for (const p of obstacles) {
+  for (const p of OBSTACLES) {
     const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz), minimum = a.radius + p.radius;
     if (d < minimum) { a.x = p.x + (d ? dx / d : 1) * minimum; a.z = p.z + (d ? dz / d : 0) * minimum; }
   }
@@ -78,11 +111,22 @@ export function interact(life: Life, choice?: 'greet' | 'rest') {
   if (action.kind === 'stand') { if (life.restBench !== null) player.z = BENCHES[life.restBench].z + 2; life.resting = false; life.restBench = null; player.y = groundHeight(player.x, player.z); return { name: 'ツッキーくん', text: 'さあ、またゆっくりお散歩しよう。' }; }
   if (action.kind === 'greet') {
     if (action.index < 0) return { name: 'あいさつ', text: '仲間の近くへ行って、声をかけよう。' };
-    const other = life.actors[action.index], resident = RESIDENTS[action.index];
-    other.stoppedUntil = life.elapsed + 5; other.vx = other.vz = 0;
+    const index = action.index, other = life.actors[index], resident = RESIDENTS[index];
+    other.stoppedUntil = life.elapsed + 5; other.vx = other.vz = 0; other.sitUntil = 0;
+    // 立ち止まっている最中なら、あいさつのあとに次の行き先を選び直す（古い予定のままだと行き先を1つ飛ばす）
+    if (Number.isFinite(other.chooseAt)) other.chooseAt = other.stoppedUntil;
+    // うれしくて、ぴょんと跳ねる
+    if (other.y <= groundHeight(other.x, other.z) + 0.01) other.vy = 5;
     other.facing = Math.atan2(player.x - other.x, player.z - other.z); other.lookFacing = other.facing;
     if (!life.resting) player.facing = Math.atan2(other.x - player.x, other.z - player.z);
-    const text = resident.greetings[life.greetings++ % resident.greetings.length];
+    // 3回に1回は時間帯のひとこと。残りは、いつものせりふを順番に
+    const count = other.greeted++, timely = resident.moments[life.moment];
+    const text = life.snow && count % 5 === 3 ? SNOW_LINES[index % SNOW_LINES.length]
+      : timely && count % 3 === 1 ? timely
+      : resident.greetings[(timely ? count - Math.floor((count + 1) / 3) : count) % resident.greetings.length];
+    life.greetings++; life.greeted[index] = true;
+    other.waveUntil = player.waveUntil = life.elapsed + 2.4;
+    pushEvent(life, 'greet');
     return { name: resident.name, text };
   }
   life.resting = true; life.restBench = action.index >= 0 ? action.index : null;
@@ -120,6 +164,7 @@ export function stepLife(life: Life, seconds: number, input: { x: number; z: num
             const stop = route[a.routeStop];
             a.stoppedUntil = life.elapsed + stop.pause; a.chooseAt = a.stoppedUntil;
             a.routeStop = (a.routeStop + 1) % route.length; a.lookFacing = stop.facing; x = z = 0;
+            if (stop.sit) a.sitUntil = a.stoppedUntil - 0.8;
           }
           // Give nearby walkers room instead of converging on the same point.
           for (const other of life.actors) {
@@ -130,6 +175,12 @@ export function stepLife(life: Life, seconds: number, input: { x: number; z: num
         } else x = z = 0;
       }
       if (life.elapsed < a.stoppedUntil) x = z = 0;
+      if (i > 0) {
+        // 近くに来たプレイヤーに気づいて手を振る。立ち止まっているときは、そちらを向く
+        const player = life.actors[0], away = Math.hypot(player.x - a.x, player.z - a.z), paused = life.elapsed < a.stoppedUntil;
+        if (paused && away < 6 && life.elapsed >= a.sitUntil) a.lookFacing = Math.atan2(player.x - a.x, player.z - a.z);
+        if (away < (paused ? 6 : 4.5) && life.elapsed >= a.noticeAt) { a.waveUntil = Math.max(a.waveUntil, life.elapsed + 1.8); a.noticeAt = life.elapsed + 25; }
+      }
       const length = Math.hypot(x, z), factor = length > 1 ? 1 / length : 1, speed = i === 0 ? 6.5 : 1.6 + i % 3 * 0.25;
       const blend = 1 - Math.exp(-(length < 0.01 ? 16 : 10) * dt);
       a.vx += (x * factor * speed - a.vx) * blend; a.vz += (z * factor * speed - a.vz) * blend;
@@ -143,6 +194,14 @@ export function stepLife(life: Life, seconds: number, input: { x: number; z: num
       a.walk += dt * moving * (i === 0 ? 1.8 : 3);
     });
     life.jumpHeld = input.jump;
+    const events: PlayEvent[] = [];
+    stepPlay(life.play, dt, life.elapsed, life.actors, BALL_SOLIDS, events);
+    collectAcorns(life.play, life.actors[0], events);
+    for (const event of events) {
+      pushEvent(life, event);
+      // ゴールとどんぐり集めの達成は、草原のみんなが手を振ってお祝いする
+      if (event === 'goal' || event === 'acorns-all') for (const actor of life.actors) actor.waveUntil = life.elapsed + 3;
+    }
     for (let pass = 0; pass < 6; pass++) for (let i = 0; i < life.actors.length; i++) for (let j = i + 1; j < life.actors.length; j++) {
       const a = life.actors[i], b = life.actors[j];
       if (Math.abs(a.y - b.y) > 2.8) continue;
@@ -155,4 +214,9 @@ export function stepLife(life: Life, seconds: number, input: { x: number; z: num
     }
   }
 }
-export function lifeSnapshot(life: Life) { return { actors: life.actors.map((a) => ({ x: a.x, z: a.z, facing: a.facing })), resting: life.resting, actions: lifeActions(life) }; }
+export function lifeSnapshot(life: Life) {
+  return {
+    actors: life.actors.map((a) => ({ x: a.x, z: a.z, facing: a.facing })), resting: life.resting, actions: lifeActions(life),
+    moment: life.moment, ball: { x: life.play.ball.x, z: life.play.ball.z }, goals: life.play.goals, acorns: life.play.acornCount,
+  };
+}
