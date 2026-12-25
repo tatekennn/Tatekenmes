@@ -137,3 +137,156 @@ test('every resident visits multiple stops and takes pauses during a three minut
   }
   life.actors.slice(1).forEach((_, i) => { assert(visited[i + 1].size >= 3, `resident ${i + 1} keeps making progress: ${JSON.stringify(life.actors[i + 1])}`); assert(pauses[i + 1] > 30); });
 });
+
+const { skyAt, sunDirection, moonDirection, nightLevel, lampLevel, momentOf, nextMoment, advanceClock, createClock, isSnowSeason, isSantaSeason, MOMENTS, DAY_SECONDS } = load('src/lib/tukki-sky.ts');
+test('the day turns smoothly: no jump in sky or light between neighbouring moments', () => {
+  let before = skyAt(0);
+  for (let i = 1; i <= 2000; i++) {
+    const now = skyAt(i / 2000);
+    for (const name of ['top', 'bottom', 'light', 'hemiSky']) now[name].forEach((value, c) => { assert(value >= 0 && value <= 1); assert(Math.abs(value - before[name][c]) < 0.02, `${name} jumps at ${i / 2000}`); });
+    assert(Math.abs(now.lightPower - before.lightPower) < 0.02); assert(now.hemiPower > 0.7, 'never too dark to see friends');
+    before = now;
+  }
+});
+
+test('sun and moon take turns, lamps come on before the stars, and each moment button lands in its own moment', () => {
+  assert(sunDirection(0.5)[1] > 0.7); assert(sunDirection(0)[1] < 0); assert(moonDirection(0)[1] > 0.3); assert(moonDirection(0.5)[1] < 0);
+  for (let t = 0; t < 1; t += 0.01) { const s = sunDirection(t), m = moonDirection(t); assert(Math.abs(Math.hypot(...s) - 1) < 1e-9); assert(s[1] > 0 || m[1] > 0 || nightLevel(t) < 1); }
+  assert.equal(nightLevel(0.5), 0); assert.equal(nightLevel(0), 1); assert.equal(lampLevel(0.5), 0); assert.equal(lampLevel(0.9), 1);
+  assert(lampLevel(0.75) > nightLevel(0.75));
+  for (const moment of MOMENTS) assert.equal(momentOf(moment.time), moment.id);
+  assert.deepEqual(['morning', 'day', 'evening', 'night'].map(id => nextMoment(id).id), ['day', 'evening', 'night', 'morning']);
+});
+
+test('time flows slowly forward, fast-forwards to a chosen moment without overshooting, and wraps past midnight', () => {
+  const clock = createClock(new Date(2026, 11, 25, 12, 0)); assert.equal(clock.time, 0.5);
+  advanceClock(clock, DAY_SECONDS / 4); assert(Math.abs(clock.time - 0.75) < 1e-9);
+  clock.goal = 0.3; let frames = 0;
+  while (clock.goal !== null && frames++ < 1000) { const previous = clock.time; advanceClock(clock, 1 / 60); assert(clock.time > previous || clock.time < 0.31); }
+  assert.equal(clock.time, 0.3); assert(frames < 600, 'arrives within ten seconds');
+  assert(isSnowSeason(new Date(2026, 11, 25))); assert(isSnowSeason(new Date(2027, 1, 1))); assert(!isSnowSeason(new Date(2027, 3, 1)));
+  assert(isSantaSeason(new Date(2026, 11, 25))); assert(!isSantaSeason(new Date(2026, 11, 26))); assert(!isSantaSeason(new Date(2027, 0, 1)));
+});
+
+test('greetings cycle through every line, add a timely one, and make both sides wave', () => {
+  const { RESIDENTS } = load('src/lib/tukki-life.ts');
+  for (const moment of ['morning', 'day', 'evening', 'night']) {
+    const life = createLife(); life.moment = moment; const said = new Set();
+    for (let i = 0; i < 9; i++) said.add(interact(life, 'greet').text);
+    const expected = new Set([...RESIDENTS[1].greetings, ...(RESIDENTS[1].moments[moment] ? [RESIDENTS[1].moments[moment]] : [])]);
+    assert.deepEqual([...said].sort(), [...expected].sort());
+    assert(life.actors[0].waveUntil > 2 && life.actors[1].waveUntil > 2); assert(life.greeted[1]); assert(life.events.includes('greet'));
+  }
+  const snowy = createLife(); snowy.snow = true; const lines = []; for (let i = 0; i < 5; i++) lines.push(interact(snowy, 'greet').text);
+  assert(lines[3].includes('雪'));
+  for (const resident of RESIDENTS.slice(1)) { assert(resident.greetings.length >= 3); for (const id of ['morning', 'evening', 'night']) assert(resident.moments[id].length > 5); }
+});
+
+const { BALL_HOME, BALL_RADIUS, GOAL, GOAL_POSTS, ACORN_SPOTS } = load('src/lib/tukki-play.ts');
+const { PLAYGROUND } = load('src/lib/tukki-game.ts');
+function toPlayground(life, x, z) { isolate(life); const p = life.actors[0]; p.x = x; p.z = z; p.y = groundHeight(x, z); return p; }
+
+test('the playground sits clear of trees, homes and resident routes', () => {
+  const stops = RESIDENT_WALKS.flat();
+  for (const spot of [...TREE_SPOTS, ...HOMES, ...stops]) assert(Math.hypot(spot.x - PLAYGROUND.x, spot.z - PLAYGROUND.z) > PLAYGROUND.radius + 4);
+  assert(Math.hypot(GOAL.x - GOAL.depth, GOAL.z) < WORLD_RADIUS - 6);
+  const life = createLife(); advance(life, 5);
+  assert.equal(life.play.ball.x, BALL_HOME.x); assert.equal(life.play.ball.z, BALL_HOME.z, 'an untouched ball stays put');
+});
+
+test('walking into the ball kicks it away, and it rolls to a stop inside the field', () => {
+  const life = createLife(), p = toPlayground(life, BALL_HOME.x, BALL_HOME.z + 5);
+  advance(life, 1.2, { x: 0, z: -1, jump: false });
+  const ball = life.play.ball; assert(ball.z < BALL_HOME.z - 1.5, 'ball moved ahead of the player'); assert(life.events.includes('kick'));
+  assert(Math.hypot(ball.x - p.x, ball.z - p.z) >= p.radius * 0.85 + BALL_RADIUS - 0.05);
+  advance(life, 20);
+  assert.equal(Math.hypot(life.play.ball.vx, life.play.ball.vz), 0); assert(Math.hypot(life.play.ball.x, life.play.ball.z) <= WORLD_RADIUS - 1.4);
+  assert(Math.abs(life.play.ball.y - groundHeight(life.play.ball.x, life.play.ball.z) - BALL_RADIUS) < 0.01);
+});
+
+test('dribbling the ball west scores once, everyone cheers, and the ball comes back', () => {
+  const life = createLife(); toPlayground(life, BALL_HOME.x + 4, BALL_HOME.z);
+  let frames = 0; while (life.play.goals === 0 && frames++ < 60 * 12) stepLife(life, 1 / 60, { x: -1, z: 0, jump: false });
+  assert.equal(life.play.goals, 1); assert(life.events.includes('goal')); assert(life.actors.every(a => a.waveUntil > life.elapsed));
+  advance(life, 1, { x: -1, z: 0, jump: false }); assert.equal(life.play.goals, 1, 'a ball resting in the net is not counted twice');
+  assert(life.play.ball.x < GOAL.x && life.play.ball.x > GOAL.x - GOAL.depth);
+  advance(life, 3); assert.equal(life.play.ball.x, BALL_HOME.x); assert(!life.play.ball.inGoal);
+});
+
+test('the ball cannot enter the goal from behind or through a post', () => {
+  for (const start of [{ x: GOAL.x - GOAL.depth - 4, z: GOAL.z, vx: 9, vz: 0 }, { x: GOAL.x - 1, z: GOAL.z - GOAL.halfWidth - 4, vx: 0, vz: 9 }, { x: GOAL.x + 4, z: GOAL_POSTS[0].z, vx: -9, vz: 0 }]) {
+    const life = createLife(); isolate(life); life.actors[0].x = 40; life.actors[0].z = 30;
+    Object.assign(life.play.ball, start, { y: groundHeight(start.x, start.z) + BALL_RADIUS });
+    advance(life, 3); assert.equal(life.play.goals, 0, JSON.stringify(start));
+  }
+});
+
+test('a ball left far away rolls home by itself', () => {
+  const life = createLife(); isolate(life);
+  Object.assign(life.play.ball, { x: 30, z: 30, y: groundHeight(30, 30) + BALL_RADIUS });
+  advance(life, 7); assert.equal(life.play.ball.x, 30); advance(life, 2); assert.equal(life.play.ball.x, BALL_HOME.x);
+});
+
+test('all ten acorns can be reached and collected exactly once', () => {
+  assert.equal(ACORN_SPOTS.length, 10);
+  const life = createLife(); isolate(life); const p = life.actors[0];
+  ACORN_SPOTS.forEach((spot, i) => {
+    assert(Math.hypot(spot.x, spot.z) < WORLD_RADIUS - 3);
+    assert(TREE_SPOTS.every(t => Math.hypot(t.x - spot.x, t.z - spot.z) >= 2.2), 'room to stand beside the tree');
+    assert(HOMES.every(h => Math.hypot(h.x - spot.x, h.z - spot.z) > 7));
+    p.x = spot.x; p.z = spot.z; p.y = groundHeight(p.x, p.z); advance(life, 0.1);
+    assert(Math.hypot(p.x - spot.x, p.z - spot.z) < 0.2, 'nothing pushes the player off the spot');
+    assert.equal(life.play.acornCount, i + 1); advance(life, 0.1); assert.equal(life.play.acornCount, i + 1);
+  });
+  assert.equal(life.events.filter(e => e === 'acorn').length, 9); assert.equal(life.events.filter(e => e === 'acorns-all').length, 1);
+});
+
+const { MEMORIES, newMemories, POND_VIEW, PICNIC, SIGN } = load('src/lib/tukki-memories.ts');
+test('memories are earned by doing things, never twice, and every one is reachable', () => {
+  assert.equal(new Set(MEMORIES.map(m => m.id)).size, MEMORIES.length); assert.equal(MEMORIES.length, 18);
+  const life = createLife(), earned = new Set(), take = () => { const fresh = newMemories(life, earned); fresh.forEach(id => earned.add(id)); return fresh; };
+  assert.deepEqual(take(), []);
+  interact(life, 'greet'); assert.deepEqual(take(), ['greet-green']); assert.deepEqual(take(), []);
+  life.actors.slice(2).forEach((a, i) => { life.actors[0].x = a.x + 3; life.actors[0].z = a.z; life.actors[1].x = 50; interact(life, 'greet'); });
+  assert.equal(take().length, 7);
+  const p = toPlayground(life, 20, 0); interact(life, 'rest'); assert.deepEqual(take(), ['grass']);
+  life.moment = 'night'; assert.deepEqual(take(), ['stars']); interact(life, 'rest');
+  p.x = BENCHES[0].x + 1; p.z = BENCHES[0].z; interact(life, 'rest'); assert.deepEqual(take(), ['bench']); interact(life, 'rest');
+  life.moment = 'evening'; assert(take().includes('sunset'));
+  for (const [id, spot] of [['sign', SIGN], ['picnic', PICNIC], ['pond', POND_VIEW]]) {
+    assert(Math.hypot(spot.x, spot.z) < WORLD_RADIUS - 2); p.x = spot.x + 1.5; p.z = spot.z + 1.5; assert(take().includes(id), id);
+  }
+  p.x = -50.9; p.z = -25; assert(newMemories(life, new Set()).includes('pond'), 'anywhere along the shore counts'); p.x = -30; p.z = -16; assert(!newMemories(life, new Set()).includes('pond'));
+  life.photos = 1; assert.deepEqual(take(), ['photo']);
+  life.play.goals = 1; assert.deepEqual(take(), ['goal']);
+  life.play.acornCount = ACORN_SPOTS.length; assert.deepEqual(take(), ['acorns']);
+  assert.equal(earned.size, MEMORIES.length);
+});
+
+test('residents notice the player: a paused friend turns and waves, then waits before waving again', () => {
+  const life = createLife(); isolate(life); const p = life.actors[0], friend = life.actors[1];
+  p.x = 30; p.z = 0; friend.x = 34; friend.z = 0; friend.facing = friend.lookFacing = 0; life.elapsed = 5;
+  advance(life, 1.5);
+  assert(friend.waveUntil > life.elapsed - 1.5); assert(Math.abs(Math.atan2(Math.sin(friend.facing + Math.PI / 2), Math.cos(friend.facing + Math.PI / 2))) < 0.2, 'faces the player to the west');
+  const first = friend.waveUntil; advance(life, 10); assert.equal(friend.waveUntil, first, 'no second wave during the cool-down');
+  assert(life.actors.slice(2).every(a => a.waveUntil === 0), 'far friends do not wave');
+});
+
+test('a greeted friend hops for joy, stands up if seated, and carries on with the next stop afterwards', () => {
+  const life = createLife(), friend = life.actors[1];
+  friend.sitUntil = 100; friend.chooseAt = 100; friend.stoppedUntil = 100; const stop = friend.routeStop;
+  interact(life, 'greet'); assert.equal(friend.sitUntil, 0); assert(friend.vy > 0);
+  advance(life, 0.2); assert(friend.y > groundHeight(friend.x, friend.z) + 0.3);
+  advance(life, 6); assert.equal(friend.routeStop, stop, 'does not skip a stop'); assert(Math.hypot(friend.vx, friend.vz) > 0.5, 'walking again');
+});
+
+test('some scenic stops are for sitting, and the easel stands in front of the painter without blocking her', () => {
+  const { EASEL } = load('src/lib/tukki-life.ts');
+  assert(RESIDENT_WALKS.flat().filter(stop => stop.sit).length >= 4);
+  const stop = RESIDENT_WALKS[4][1]; assert(Math.abs(Math.hypot(EASEL.x - stop.x, EASEL.z - stop.z) - 1.9) < 1e-9);
+  assert(TREE_SPOTS.every(t => Math.hypot(t.x - EASEL.x, t.z - EASEL.z) > 3));
+  const life = createLife(); let sat = 0;
+  for (let frame = 0; frame < 150 * 30; frame++) { stepLife(life, 1 / 30, idle); life.actors[0].x = 50; life.actors[0].z = 30; if (life.actors.some(a => life.elapsed < a.sitUntil)) sat++; }
+  assert(sat > 60, 'someone sits down during a few minutes');
+  const painter = life.actors[4]; assert(Math.hypot(painter.x - EASEL.x, painter.z - EASEL.z) >= painter.radius + 0.55 - 0.02);
+});
